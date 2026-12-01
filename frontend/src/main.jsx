@@ -5506,6 +5506,10 @@ function ScheduleSettings({ barbershop, onSaved }) {
     value: `${String(hour).padStart(2, '0')}:00`,
     label: `${String(hour).padStart(2, '0')}:00`,
   }));
+  const endTimeOptions = [
+    ...timeOptions.filter((option) => option.value !== '00:00'),
+    { value: '23:59', label: '00:00' },
+  ];
 
   useEffect(() => {
     const currentShopId = barbershop?.id || '';
@@ -6100,7 +6104,7 @@ function ScheduleSettings({ barbershop, onSaved }) {
                   <article key={day.key} className={`schedule-week-row ${dayConfig.enabled ? 'open' : 'closed'}`}>
                     <div className="schedule-week-day">
                       <strong>{day.label}</strong>
-                      <small>{dayConfig.enabled ? `${dayConfig.startTime} às ${dayConfig.endTime}` : 'Fechado'}</small>
+                      <small>{dayConfig.enabled ? `${dayConfig.startTime} às ${formatScheduleEndTime(dayConfig.endTime)}` : 'Fechado'}</small>
                     </div>
                     <button
                       type="button"
@@ -6115,7 +6119,7 @@ function ScheduleSettings({ barbershop, onSaved }) {
                           <span>Início</span>
                           <DropdownSelect
                             value={dayConfig.startTime}
-                            options={timeOptions}
+                            options={endTimeOptions}
                             onChange={(startTime) => updateDay(day.key, { startTime })}
                             ariaLabel={`Selecionar início de ${day.label}`}
                           />
@@ -6954,7 +6958,8 @@ function normalizeScheduleWeeklyHours(value, barbershop = {}) {
   return scheduleWeekConfig.reduce((acc, day) => {
     const current = source[day.key] || fallback[day.key];
     const startTime = normalizeTimeValue(current?.startTime) || fallback[day.key].startTime;
-    const endTime = normalizeTimeValue(current?.endTime) || fallback[day.key].endTime;
+    const normalizedEndTime = normalizeTimeValue(current?.endTime) || fallback[day.key].endTime;
+    const endTime = normalizedEndTime === '00:00' ? '23:59' : normalizedEndTime;
     const validRange = scheduleEndTimeToMinutes(endTime) > timeToMinutes(startTime);
 
     acc[day.key] = {
@@ -6988,11 +6993,11 @@ function scheduleWeeklySummary(weeklyHours) {
   });
 
   if (openDays.length === 7 && sameHours) {
-    return `Todos os dias, ${first.startTime} às ${first.endTime}.`;
+    return `Todos os dias, ${first.startTime} às ${formatScheduleEndTime(first.endTime)}.`;
   }
 
   if (sameHours) {
-    return `${openDays.map((day) => day.shortLabel).join(', ')} - ${first.startTime} às ${first.endTime}.`;
+    return `${openDays.map((day) => day.shortLabel).join(', ')} - ${first.startTime} às ${formatScheduleEndTime(first.endTime)}.`;
   }
 
   return `${openDays.length} dias configurados com horários diferentes.`;
@@ -7113,6 +7118,10 @@ function timeToMinutes(value) {
 
 function scheduleEndTimeToMinutes(value) {
   return normalizeTimeValue(value) === '00:00' ? 24 * 60 : timeToMinutes(value);
+}
+
+function formatScheduleEndTime(value) {
+  return value === '23:59' ? '00:00' : value;
 }
 
 function isDateKey(value) {

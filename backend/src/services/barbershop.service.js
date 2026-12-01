@@ -1998,7 +1998,8 @@ function normalizeScheduleWeeklyHours(value, barbershop = {}) {
   return scheduleWeekConfig.reduce((acc, day) => {
     const current = source[day] || fallback[day];
     const startTime = normalizeTimeValue(current?.startTime) || fallback[day].startTime;
-    const endTime = normalizeTimeValue(current?.endTime) || fallback[day].endTime;
+    const normalizedEndTime = normalizeTimeValue(current?.endTime) || fallback[day].endTime;
+    const endTime = normalizedEndTime === '00:00' ? '23:59' : normalizedEndTime;
     const validRange = scheduleEndTimeToMinutes(endTime) > timeToMinutes(startTime);
 
     acc[day] = {
