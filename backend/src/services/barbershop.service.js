@@ -1999,7 +1999,7 @@ function normalizeScheduleWeeklyHours(value, barbershop = {}) {
     const current = source[day] || fallback[day];
     const startTime = normalizeTimeValue(current?.startTime) || fallback[day].startTime;
     const endTime = normalizeTimeValue(current?.endTime) || fallback[day].endTime;
-    const validRange = timeToMinutes(endTime) > timeToMinutes(startTime);
+    const validRange = scheduleEndTimeToMinutes(endTime) > timeToMinutes(startTime);
 
     acc[day] = {
       enabled: current?.enabled === undefined ? fallback[day].enabled : Boolean(current.enabled),
@@ -2030,7 +2030,7 @@ function isScheduleSlotWithinBusinessHours(startsAt, barbershop) {
   const dayHours = getBusinessHoursForDate(barbershop, date);
   if (!dayHours.enabled) return false;
 
-  return slotStart >= timeToMinutes(dayHours.startTime) && slotStart <= timeToMinutes(dayHours.endTime);
+  return slotStart >= timeToMinutes(dayHours.startTime) && slotStart <= scheduleEndTimeToMinutes(dayHours.endTime);
 }
 function normalizeScheduleBlockedIntervals(intervals = []) {
   if (!Array.isArray(intervals)) return [];
@@ -2099,6 +2099,10 @@ function timeToMinutes(value) {
   const [hour, minute] = String(value || '').split(':').map(Number);
   if (Number.isNaN(hour) || Number.isNaN(minute)) return NaN;
   return hour * 60 + minute;
+}
+
+function scheduleEndTimeToMinutes(value) {
+  return normalizeTimeValue(value) === '00:00' ? 24 * 60 : timeToMinutes(value);
 }
 
 function isDateKey(value) {

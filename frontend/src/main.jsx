@@ -2927,7 +2927,7 @@ function Workspace({ session, onLogout, onExitMaster }) {
           />
         )}
 
-        {pendingScheduleRequests.length > 0 && (
+        {barbershop?.bookingConfirmationMode !== 'automatic' && pendingScheduleRequests.length > 0 && (
           <ScheduleRequestBox
             schedule={pendingScheduleRequests[0]}
             barbershop={barbershop}
@@ -5490,6 +5490,8 @@ function ScheduleSettings({ barbershop, onSaved }) {
   const bookingPlansAvailable = false;
   const [lastEditedScheduleDay, setLastEditedScheduleDay] = useState('monday');
   const previousScheduleShopIdRef = useRef(barbershop?.id || '');
+  const scheduleEditingRef = useRef(false);
+  const confirmationEditingRef = useRef(false);
   const blockedIntervals = normalizeScheduleBlockedIntervals(barbershop?.scheduleBlockedIntervals);
   const bookingPlans = Array.isArray(barbershop?.bookingPlans) ? barbershop.bookingPlans.filter((plan) => plan?.title) : [];
   const normalizedCurrentWeeklyHours = normalizeScheduleWeeklyHours(barbershop?.scheduleWeeklyHours, barbershop);
@@ -5510,11 +5512,16 @@ function ScheduleSettings({ barbershop, onSaved }) {
     const shopChanged = previousScheduleShopIdRef.current !== currentShopId;
     previousScheduleShopIdRef.current = currentShopId;
 
-    setForm({
-      scheduleWeeklyHours: normalizeScheduleWeeklyHours(barbershop?.scheduleWeeklyHours, barbershop),
-      scheduleSlotMinutes: barbershop?.scheduleSlotMinutes ?? 60,
-    });
-    setConfirmationMode(barbershop?.bookingConfirmationMode === 'automatic' ? 'automatic' : 'manual');
+    if (shopChanged || !scheduleEditingRef.current) {
+      setForm({
+        scheduleWeeklyHours: normalizeScheduleWeeklyHours(barbershop?.scheduleWeeklyHours, barbershop),
+        scheduleSlotMinutes: barbershop?.scheduleSlotMinutes ?? 60,
+      });
+    }
+
+    if (shopChanged || !confirmationEditingRef.current) {
+      setConfirmationMode(barbershop?.bookingConfirmationMode === 'automatic' ? 'automatic' : 'manual');
+    }
 
     if (shopChanged || !showBookingIdentity) {
       setBookingForm({
@@ -5528,6 +5535,8 @@ function ScheduleSettings({ barbershop, onSaved }) {
     }
 
     if (shopChanged) {
+      scheduleEditingRef.current = false;
+      confirmationEditingRef.current = false;
       setBookingPlanForm({ title: '', description: '', priceText: '' });
     }
 
@@ -5537,10 +5546,11 @@ function ScheduleSettings({ barbershop, onSaved }) {
 
   async function saveAgenda(payload) {
     await api.post('/barbershop', payload);
-    onSaved();
+    await onSaved();
   }
 
   function updateDay(dayKey, patch) {
+    scheduleEditingRef.current = true;
     setLastEditedScheduleDay(dayKey);
     setForm((current) => ({
       ...current,
@@ -5559,6 +5569,7 @@ function ScheduleSettings({ barbershop, onSaved }) {
   }
 
   function applyLastEditedToAll() {
+    scheduleEditingRef.current = true;
     const sourceDay = copySourceDay();
     setForm((current) => ({
       ...current,
@@ -5570,6 +5581,7 @@ function ScheduleSettings({ barbershop, onSaved }) {
   }
 
   function applyLastEditedToWeekdays() {
+    scheduleEditingRef.current = true;
     const sourceDay = copySourceDay();
     setForm((current) => ({
       ...current,
@@ -5630,7 +5642,9 @@ function ScheduleSettings({ barbershop, onSaved }) {
 
   async function submitConfirmationMode(event) {
     event.preventDefault();
-    await saveAgenda({ bookingConfirmationMode: confirmationMode });
+    await api.post('/barbershop', { bookingConfirmationMode: confirmationMode });
+    confirmationEditingRef.current = false;
+    await onSaved();
     setShowConfirmationMode(false);
   }
 
@@ -5673,12 +5687,14 @@ function ScheduleSettings({ barbershop, onSaved }) {
     const openDays = Object.values(scheduleWeeklyHours).filter((day) => day.enabled);
     const firstOpenDay = openDays[0] || { startTime: '08:00', endTime: '18:00' };
 
-    await saveAgenda({
+    await api.post('/barbershop', {
       scheduleWeeklyHours,
       scheduleStartHour: Number(firstOpenDay.startTime.slice(0, 2)),
-      scheduleEndHour: Number(firstOpenDay.endTime.slice(0, 2)),
+      scheduleEndHour: firstOpenDay.endTime === '00:00' ? 23 : Number(firstOpenDay.endTime.slice(0, 2)),
       scheduleSlotMinutes: Number(form.scheduleSlotMinutes),
     });
+    scheduleEditingRef.current = false;
+    await onSaved();
   }
 
   async function addBlockedInterval(event) {
@@ -6010,7 +6026,10 @@ function ScheduleSettings({ barbershop, onSaved }) {
                 name="bookingConfirmationMode"
                 value="manual"
                 checked={confirmationMode === 'manual'}
-                onChange={() => setConfirmationMode('manual')}
+                onChange={() => {
+                  confirmationEditingRef.current = true;
+                  setConfirmationMode('manual');
+                }}
               />
               <span>
                 <strong>Confirmação manual</strong>
@@ -6023,7 +6042,10 @@ function ScheduleSettings({ barbershop, onSaved }) {
                 name="bookingConfirmationMode"
                 value="automatic"
                 checked={confirmationMode === 'automatic'}
-                onChange={() => setConfirmationMode('automatic')}
+                onChange={() => {
+                  confirmationEditingRef.current = true;
+                  setConfirmationMode('automatic');
+                }}
               />
               <span>
                 <strong>Confirmação automática</strong>
@@ -6121,9 +6143,10 @@ function ScheduleSettings({ barbershop, onSaved }) {
                   value: minutes,
                   label: `${minutes} min`,
                 }))}
-                onChange={(scheduleSlotMinutes) =>
-                  setForm({ ...form, scheduleSlotMinutes })
-                }
+                onChange={(scheduleSlotMinutes) => {
+                  scheduleEditingRef.current = true;
+                  setForm({ ...form, scheduleSlotMinutes });
+                }}
                 ariaLabel="Selecionar duração"
               />
             </label>
@@ -6932,7 +6955,7 @@ function normalizeScheduleWeeklyHours(value, barbershop = {}) {
     const current = source[day.key] || fallback[day.key];
     const startTime = normalizeTimeValue(current?.startTime) || fallback[day.key].startTime;
     const endTime = normalizeTimeValue(current?.endTime) || fallback[day.key].endTime;
-    const validRange = timeToMinutes(endTime) > timeToMinutes(startTime);
+    const validRange = scheduleEndTimeToMinutes(endTime) > timeToMinutes(startTime);
 
     acc[day.key] = {
       enabled: current?.enabled === undefined ? fallback[day.key].enabled : Boolean(current.enabled),
@@ -6979,13 +7002,13 @@ function businessSlots(barbershop, dateKey = today()) {
   if (!dayHours.enabled) return [];
 
   const start = timeToMinutes(dayHours.startTime);
-  const end = Math.max(start, timeToMinutes(dayHours.endTime));
+  const end = Math.max(start, scheduleEndTimeToMinutes(dayHours.endTime));
   const slotMinutes = [15, 30, 45, 60].includes(Number(barbershop?.scheduleSlotMinutes))
     ? Number(barbershop.scheduleSlotMinutes)
     : 60;
   const slots = [];
 
-  for (let minutes = start; minutes <= end; minutes += slotMinutes) {
+  for (let minutes = start; minutes <= Math.min(end, 1439); minutes += slotMinutes) {
     const hour = Math.floor(minutes / 60);
     const minute = minutes % 60;
     slots.push(`${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`);
@@ -7086,6 +7109,10 @@ function timeToMinutes(value) {
   const [hour, minute] = String(value || '').split(':').map(Number);
   if (Number.isNaN(hour) || Number.isNaN(minute)) return NaN;
   return hour * 60 + minute;
+}
+
+function scheduleEndTimeToMinutes(value) {
+  return normalizeTimeValue(value) === '00:00' ? 24 * 60 : timeToMinutes(value);
 }
 
 function isDateKey(value) {
