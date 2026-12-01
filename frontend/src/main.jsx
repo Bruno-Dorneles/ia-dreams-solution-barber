@@ -6119,7 +6119,7 @@ function ScheduleSettings({ barbershop, onSaved }) {
                           <span>Início</span>
                           <DropdownSelect
                             value={dayConfig.startTime}
-                            options={endTimeOptions}
+                            options={timeOptions}
                             onChange={(startTime) => updateDay(day.key, { startTime })}
                             ariaLabel={`Selecionar início de ${day.label}`}
                           />
@@ -6128,7 +6128,7 @@ function ScheduleSettings({ barbershop, onSaved }) {
                           <span>Final</span>
                           <DropdownSelect
                             value={dayConfig.endTime}
-                            options={timeOptions}
+                            options={endTimeOptions}
                             onChange={(endTime) => updateDay(day.key, { endTime })}
                             ariaLabel={`Selecionar final de ${day.label}`}
                           />
