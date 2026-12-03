@@ -12510,7 +12510,7 @@ select option {
   color: #dbe7ff;
 }
 
-.extra-period-options {
+.blocked-period-options.extra-period-options {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
