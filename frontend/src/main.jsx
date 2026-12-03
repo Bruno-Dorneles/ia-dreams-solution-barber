@@ -381,30 +381,43 @@ function PublicBookingPage({ slug }) {
     }
   }
 
-  async function loadPublicPage() {
-    setLoading(true);
-    setError('');
+  async function loadPublicPage(refresh = false) {
+    if (!refresh) {
+      setLoading(true);
+      setError('');
+    }
 
     try {
-      const response = await api.get(`/public/barbershops/${slug}`);
+      const response = await api.get(`/public/barbershops/${slug}`, {
+        params: { availability: Date.now() },
+      });
       if (response.data.error) {
-        setError(response.data.error);
+        if (!refresh) setError(response.data.error);
         return;
       }
 
       setPage(response.data);
-      setSelectedProfessionalId(response.data.professionals[0]?.id || '');
-      setSelectedServiceId(response.data.services[0]?.id || '');
+      if (!refresh) {
+        setSelectedProfessionalId(response.data.professionals[0]?.id || '');
+        setSelectedServiceId(response.data.services[0]?.id || '');
+      }
     } catch {
-      setError('Nao foi possivel carregar a pagina de agendamento.');
+      if (!refresh) setError('Nao foi possivel carregar a pagina de agendamento.');
     } finally {
-      setLoading(false);
+      if (!refresh) setLoading(false);
     }
   }
 
   useEffect(() => {
     activeBarbershopId = null;
     loadPublicPage();
+    const refreshAvailability = () => { void loadPublicPage(true); };
+    window.addEventListener('focus', refreshAvailability);
+    window.addEventListener('pageshow', refreshAvailability);
+    return () => {
+      window.removeEventListener('focus', refreshAvailability);
+      window.removeEventListener('pageshow', refreshAvailability);
+    };
   }, [slug]);
 
   const barbershop = page?.barbershop;
@@ -5480,6 +5493,7 @@ function ScheduleSettings({ barbershop, onSaved }) {
   const [bookingPlanForm, setBookingPlanForm] = useState({ title: '', description: '', priceText: '' });
   const [blockedForm, setBlockedForm] = useState(defaultBlockedIntervalForm());
   const [extraForm, setExtraForm] = useState(defaultExtraIntervalForm());
+  const [extraError, setExtraError] = useState('');
   const [showBlockedForm, setShowBlockedForm] = useState(false);
   const [showExtraForm, setShowExtraForm] = useState(false);
   const [showWeeklyHours, setShowWeeklyHours] = useState(false);
@@ -5729,20 +5743,38 @@ function ScheduleSettings({ barbershop, onSaved }) {
 
   async function addExtraInterval(event) {
     event.preventDefault();
+    setExtraError('');
+    if (extraForm.scope === 'range' && extraForm.endDate < extraForm.startDate) {
+      setExtraError('A data final deve ser igual ou posterior à inicial.');
+      return;
+    }
     const nextInterval = normalizeExtraInterval({
       ...extraForm,
       id: `extra-${Date.now()}`,
       createdAt: new Date().toISOString(),
     });
-    if (!nextInterval) return;
-
-    const overlaps = extraIntervals.some((interval) => extraIntervalsOverlap(interval, nextInterval));
-    if (overlaps) {
-      window.alert('Já existe um horário extra que ocupa esse período. Ajuste as datas ou os horários.');
+    if (!nextInterval) {
+      setExtraError('O horário final deve ser posterior ao início.');
       return;
     }
 
-    await saveAgenda({ scheduleExtraIntervals: [...extraIntervals, nextInterval] });
+    const overlaps = extraIntervals.some((interval) => extraIntervalsOverlap(interval, nextInterval));
+    if (overlaps) {
+      setExtraError('Já existe um horário extra nesse período.');
+      return;
+    }
+
+    try {
+      const response = await api.post('/barbershop', { scheduleExtraIntervals: [...extraIntervals, nextInterval] });
+      if (response.data.error || !response.data.scheduleExtraIntervals?.some((item) => item.id === nextInterval.id)) {
+        setExtraError(response.data.error || 'O servidor não confirmou o horário extra.');
+        return;
+      }
+      await onSaved();
+    } catch {
+      setExtraError('Não foi possível salvar o horário extra. Tente novamente.');
+      return;
+    }
     setExtraForm(defaultExtraIntervalForm());
     setShowExtraForm(false);
   }
@@ -6351,15 +6383,16 @@ function ScheduleSettings({ barbershop, onSaved }) {
             <div className="blocked-date-fields">
               <label>
                 <span>Data inicial</span>
-                <input type="date" value={extraForm.startDate} onChange={(event) => setExtraForm({ ...extraForm, startDate: event.target.value })} required />
+                <input type="date" value={extraForm.startDate} onChange={(event) => setExtraForm((current) => ({ ...current, startDate: event.target.value, endDate: current.endDate < event.target.value ? event.target.value : current.endDate }))} required />
               </label>
               {extraForm.scope === 'range' && (
                 <label>
                   <span>Data final</span>
-                  <input type="date" value={extraForm.endDate} onChange={(event) => setExtraForm({ ...extraForm, endDate: event.target.value })} required />
+                  <input type="date" min={extraForm.startDate} value={extraForm.endDate} onChange={(event) => setExtraForm({ ...extraForm, endDate: event.target.value })} required />
                 </label>
               )}
             </div>
+            {extraError && <p role="alert">{extraError}</p>}
             <button type="submit" className="schedule-subtle-save">Salvar horário extra</button>
           </form>
         )}
@@ -7162,7 +7195,7 @@ function normalizeExtraInterval(interval) {
   if (!startTime || !endTime || scheduleEndTimeToMinutes(endTime) <= timeToMinutes(startTime)) return null;
 
   const startDate = isDateKey(interval?.startDate) ? interval.startDate : today();
-  const rawEndDate = isDateKey(interval?.endDate) ? interval.endDate : startDate;
+  const rawEndDate = scope === 'range' && isDateKey(interval?.endDate) ? interval.endDate : startDate;
   const rangeStart = startDate <= rawEndDate ? startDate : rawEndDate;
   const rangeEnd = startDate <= rawEndDate ? rawEndDate : startDate;
 

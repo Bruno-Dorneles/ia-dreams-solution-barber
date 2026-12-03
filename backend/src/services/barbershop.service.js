@@ -2054,7 +2054,7 @@ function normalizeExtraInterval(interval) {
 
   const todayKey = new Date().toISOString().slice(0, 10);
   const startDate = isDateKey(interval?.startDate) ? interval.startDate : todayKey;
-  const rawEndDate = isDateKey(interval?.endDate) ? interval.endDate : startDate;
+  const rawEndDate = scope === 'range' && isDateKey(interval?.endDate) ? interval.endDate : startDate;
   const rangeStart = startDate <= rawEndDate ? startDate : rawEndDate;
   const rangeEnd = startDate <= rawEndDate ? rawEndDate : startDate;
 
