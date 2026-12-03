@@ -12510,19 +12510,6 @@ select option {
   color: #dbe7ff;
 }
 
-.extra-period-options {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.extra-hours-section .schedule-config-icon,
-.extra-hours-section .blocked-interval-avatar {
-  color: #65d98b;
-}
-
-.extra-interval-row {
-  border-color: rgba(101, 217, 139, 0.18);
-}
-
 .blocked-interval-fields,
 .blocked-date-fields {
   display: grid;
