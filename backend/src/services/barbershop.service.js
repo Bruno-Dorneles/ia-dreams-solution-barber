@@ -417,6 +417,7 @@ class BarberShopService {
       scheduleSlotMinutes: 60,
       scheduleWeeklyHours: defaultScheduleWeeklyHours({ scheduleStartHour: 8, scheduleEndHour: 18 }),
       scheduleBlockedIntervals: [],
+      scheduleExtraIntervals: [],
       paymentSettings: normalizePaymentSettings(),
       status: 'trial',
       paymentDueDate: nextBillingDate(new Date()),
@@ -617,6 +618,7 @@ class BarberShopService {
         scheduleSlotMinutes: barbershop.scheduleSlotMinutes ?? 60,
         scheduleWeeklyHours: normalizeScheduleWeeklyHours(barbershop.scheduleWeeklyHours, barbershop),
         scheduleBlockedIntervals: normalizeScheduleBlockedIntervals(barbershop.scheduleBlockedIntervals),
+        scheduleExtraIntervals: normalizeScheduleExtraIntervals(barbershop.scheduleExtraIntervals),
       },
       professionals: state.professionals
         .filter((item) => item.barbershopId === barbershop.id && item.active !== false)
@@ -828,6 +830,9 @@ class BarberShopService {
       scheduleBlockedIntervals: Array.isArray(body.scheduleBlockedIntervals)
         ? normalizeScheduleBlockedIntervals(body.scheduleBlockedIntervals)
         : normalizeScheduleBlockedIntervals(barbershop.scheduleBlockedIntervals),
+      scheduleExtraIntervals: Array.isArray(body.scheduleExtraIntervals)
+        ? normalizeScheduleExtraIntervals(body.scheduleExtraIntervals)
+        : normalizeScheduleExtraIntervals(barbershop.scheduleExtraIntervals),
       partnerCode: body.partnerCode ? normalizePartnerCode(body.partnerCode) : barbershop.partnerCode,
     });
 
@@ -2028,10 +2033,57 @@ function isScheduleSlotWithinBusinessHours(startsAt, barbershop) {
   const slotStart = timeToMinutes(time);
   if (!date || Number.isNaN(slotStart)) return false;
 
+  if (isScheduleSlotExtra(startsAt, barbershop)) return true;
+
   const dayHours = getBusinessHoursForDate(barbershop, date);
   if (!dayHours.enabled) return false;
-
   return slotStart >= timeToMinutes(dayHours.startTime) && slotStart <= scheduleEndTimeToMinutes(dayHours.endTime);
+}
+
+function normalizeScheduleExtraIntervals(intervals = []) {
+  if (!Array.isArray(intervals)) return [];
+  return intervals.map(normalizeExtraInterval).filter(Boolean);
+}
+
+function normalizeExtraInterval(interval) {
+  const scope = interval?.scope === 'range' ? 'range' : 'single';
+  const startTime = normalizeTimeValue(interval?.startTime);
+  const normalizedEndTime = normalizeTimeValue(interval?.endTime);
+  const endTime = normalizedEndTime === '00:00' ? '23:59' : normalizedEndTime;
+  if (!startTime || !endTime || scheduleEndTimeToMinutes(endTime) <= timeToMinutes(startTime)) return null;
+
+  const todayKey = new Date().toISOString().slice(0, 10);
+  const startDate = isDateKey(interval?.startDate) ? interval.startDate : todayKey;
+  const rawEndDate = isDateKey(interval?.endDate) ? interval.endDate : startDate;
+  const rangeStart = startDate <= rawEndDate ? startDate : rawEndDate;
+  const rangeEnd = startDate <= rawEndDate ? rawEndDate : startDate;
+
+  return {
+    id: String(interval?.id || `extra-${Date.now()}`),
+    scope,
+    startDate: rangeStart,
+    endDate: scope === 'range' ? rangeEnd : rangeStart,
+    startTime,
+    endTime,
+    note: String(interval?.note || 'Horário extra').slice(0, 80),
+    createdAt: interval?.createdAt || new Date().toISOString(),
+  };
+}
+
+function isScheduleSlotExtra(startsAt, barbershop) {
+  const slotKey = scheduleDateTimeKey(startsAt);
+  const date = slotKey.slice(0, 10);
+  const slotStart = timeToMinutes(slotKey.slice(11, 16));
+  if (!date || Number.isNaN(slotStart)) return false;
+
+  return normalizeScheduleExtraIntervals(barbershop?.scheduleExtraIntervals).some((interval) => {
+    const matchesDate = interval.scope === 'single'
+      ? interval.startDate === date
+      : interval.startDate <= date && date <= interval.endDate;
+    return matchesDate
+      && slotStart >= timeToMinutes(interval.startTime)
+      && slotStart <= scheduleEndTimeToMinutes(interval.endTime);
+  });
 }
 function normalizeScheduleBlockedIntervals(intervals = []) {
   if (!Array.isArray(intervals)) return [];
