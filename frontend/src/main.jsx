@@ -430,7 +430,7 @@ function PublicBookingPage({ slug }) {
   const weekDays = scheduleWeekDays(selectedDate);
   const dateLabel = formatLongDate(new Date(`${selectedDate}T12:00:00`));
   const selectedDayHours = getBusinessHoursForDate(barbershop, selectedDate);
-  const selectedDateIsClosed = !selectedDayHours.enabled && !hasExtraHoursForDate(barbershop, selectedDate);
+  const selectedDateIsClosed = !selectedDayHours.enabled;
   const slots = useMemo(() => businessSlots(barbershop, selectedDate), [barbershop, selectedDate]);
   const occupiedTimes = new Set(
     schedules
@@ -5479,9 +5479,7 @@ function ScheduleSettings({ barbershop, onSaved }) {
   const [bookingPlansError, setBookingPlansError] = useState('');
   const [bookingPlanForm, setBookingPlanForm] = useState({ title: '', description: '', priceText: '' });
   const [blockedForm, setBlockedForm] = useState(defaultBlockedIntervalForm());
-  const [extraForm, setExtraForm] = useState(defaultExtraIntervalForm());
   const [showBlockedForm, setShowBlockedForm] = useState(false);
-  const [showExtraForm, setShowExtraForm] = useState(false);
   const [showWeeklyHours, setShowWeeklyHours] = useState(false);
   const [showBookingIdentity, setShowBookingIdentity] = useState(false);
   const [showBookingPlans, setShowBookingPlans] = useState(false);
@@ -5495,7 +5493,6 @@ function ScheduleSettings({ barbershop, onSaved }) {
   const scheduleEditingRef = useRef(false);
   const confirmationEditingRef = useRef(false);
   const blockedIntervals = normalizeScheduleBlockedIntervals(barbershop?.scheduleBlockedIntervals);
-  const extraIntervals = normalizeScheduleExtraIntervals(barbershop?.scheduleExtraIntervals);
   const bookingPlans = Array.isArray(barbershop?.bookingPlans) ? barbershop.bookingPlans.filter((plan) => plan?.title) : [];
   const normalizedCurrentWeeklyHours = normalizeScheduleWeeklyHours(barbershop?.scheduleWeeklyHours, barbershop);
   const bookingIdentityChanged =
@@ -5724,32 +5721,6 @@ function ScheduleSettings({ barbershop, onSaved }) {
   async function removeBlockedInterval(intervalId) {
     await saveAgenda({
       scheduleBlockedIntervals: blockedIntervals.filter((interval) => interval.id !== intervalId),
-    });
-  }
-
-  async function addExtraInterval(event) {
-    event.preventDefault();
-    const nextInterval = normalizeExtraInterval({
-      ...extraForm,
-      id: `extra-${Date.now()}`,
-      createdAt: new Date().toISOString(),
-    });
-    if (!nextInterval) return;
-
-    const overlaps = extraIntervals.some((interval) => extraIntervalsOverlap(interval, nextInterval));
-    if (overlaps) {
-      window.alert('Já existe um horário extra que ocupa esse período. Ajuste as datas ou os horários.');
-      return;
-    }
-
-    await saveAgenda({ scheduleExtraIntervals: [...extraIntervals, nextInterval] });
-    setExtraForm(defaultExtraIntervalForm());
-    setShowExtraForm(false);
-  }
-
-  async function removeExtraInterval(intervalId) {
-    await saveAgenda({
-      scheduleExtraIntervals: extraIntervals.filter((interval) => interval.id !== intervalId),
     });
   }
 
@@ -6294,87 +6265,6 @@ function ScheduleSettings({ barbershop, onSaved }) {
               </span>
               <em>{interval.startTime} - {interval.endTime}</em>
               <button type="button" onClick={() => removeBlockedInterval(interval.id)} aria-label="Remover intervalo">
-                <Trash2 size={17} />
-              </button>
-            </article>
-          ))}
-        </div>
-      </section>
-      <section className="schedule-config-card blocked-intervals-section extra-hours-section">
-        <div className="schedule-config-card-header with-action">
-          <span className="schedule-config-icon"><CalendarPlus size={18} /></span>
-          <div>
-            <h3>Horários extras</h3>
-            <p>Abra datas ou horários que normalmente estariam fechados.</p>
-          </div>
-          <button
-            type="button"
-            className={`schedule-outline-action ${showExtraForm ? 'active' : ''}`}
-            onClick={() => setShowExtraForm((current) => !current)}
-          >
-            {showExtraForm ? <X size={15} /> : <Plus size={15} />}
-            {showExtraForm ? 'Fechar' : 'Adicionar horário'}
-          </button>
-        </div>
-
-        {showExtraForm && (
-          <form className="blocked-interval-form extra-interval-form" onSubmit={addExtraInterval}>
-            <div className="blocked-period-options extra-period-options">
-              {[
-                { value: 'single', label: 'Somente esse dia' },
-                { value: 'range', label: 'Período de dias' },
-              ].map((option) => (
-                <button
-                  key={option.value}
-                  type="button"
-                  className={extraForm.scope === option.value ? 'active' : ''}
-                  onClick={() => setExtraForm({ ...extraForm, scope: option.value })}
-                >
-                  {option.label}
-                </button>
-              ))}
-            </div>
-            <div className="blocked-interval-fields">
-              <label>
-                <span>Das</span>
-                <input type="time" value={extraForm.startTime} onChange={(event) => setExtraForm({ ...extraForm, startTime: event.target.value })} required />
-              </label>
-              <label>
-                <span>Até</span>
-                <input type="time" value={extraForm.endTime === '23:59' ? '00:00' : extraForm.endTime} onChange={(event) => setExtraForm({ ...extraForm, endTime: event.target.value })} required />
-              </label>
-              <label>
-                <span>Descrição</span>
-                <input value={extraForm.note} onChange={(event) => setExtraForm({ ...extraForm, note: event.target.value })} placeholder="Ex: atendimento especial" />
-              </label>
-            </div>
-            <div className="blocked-date-fields">
-              <label>
-                <span>Data inicial</span>
-                <input type="date" value={extraForm.startDate} onChange={(event) => setExtraForm({ ...extraForm, startDate: event.target.value })} required />
-              </label>
-              {extraForm.scope === 'range' && (
-                <label>
-                  <span>Data final</span>
-                  <input type="date" value={extraForm.endDate} onChange={(event) => setExtraForm({ ...extraForm, endDate: event.target.value })} required />
-                </label>
-              )}
-            </div>
-            <button type="submit" className="schedule-subtle-save">Salvar horário extra</button>
-          </form>
-        )}
-
-        <div className="blocked-interval-list">
-          {extraIntervals.length === 0 && <p className="empty">Nenhum horário extra cadastrado.</p>}
-          {extraIntervals.map((interval) => (
-            <article key={interval.id} className="blocked-interval-row extra-interval-row">
-              <span className="blocked-interval-avatar"><CalendarPlus size={16} /></span>
-              <span className="blocked-interval-info">
-                <strong>{interval.note || 'Horário extra'}</strong>
-                <small>{extraIntervalPeriodLabel(interval)}</small>
-              </span>
-              <em>{interval.startTime} - {formatScheduleEndTime(interval.endTime)}</em>
-              <button type="button" onClick={() => removeExtraInterval(interval.id)} aria-label="Remover horário extra">
                 <Trash2 size={17} />
               </button>
             </article>
@@ -7114,93 +7004,23 @@ function scheduleWeeklySummary(weeklyHours) {
 }
 function businessSlots(barbershop, dateKey = today()) {
   const dayHours = getBusinessHoursForDate(barbershop, dateKey);
+  if (!dayHours.enabled) return [];
+
+  const start = timeToMinutes(dayHours.startTime);
+  const end = Math.max(start, scheduleEndTimeToMinutes(dayHours.endTime));
   const slotMinutes = [15, 30, 45, 60].includes(Number(barbershop?.scheduleSlotMinutes))
     ? Number(barbershop.scheduleSlotMinutes)
     : 60;
-  const slotSet = new Set();
+  const slots = [];
 
-  const addRange = (startTime, endTime) => {
-    const start = timeToMinutes(startTime);
-    const end = Math.max(start, scheduleEndTimeToMinutes(endTime));
-    for (let minutes = start; minutes <= Math.min(end, 1439); minutes += slotMinutes) {
-      const hour = Math.floor(minutes / 60);
-      const minute = minutes % 60;
-      slotSet.add(`${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`);
-    }
-  };
-
-  if (dayHours.enabled) addRange(dayHours.startTime, dayHours.endTime);
-  matchingExtraIntervals(barbershop, dateKey).forEach((interval) => {
-    addRange(interval.startTime, interval.endTime);
-  });
-
-  return [...slotSet].sort((a, b) => timeToMinutes(a) - timeToMinutes(b));
-}
-
-function defaultExtraIntervalForm() {
-  const currentDate = today();
-  return {
-    scope: 'single',
-    startDate: currentDate,
-    endDate: currentDate,
-    startTime: '09:00',
-    endTime: '12:00',
-    note: 'Atendimento especial',
-  };
-}
-
-function normalizeScheduleExtraIntervals(intervals = []) {
-  if (!Array.isArray(intervals)) return [];
-  return intervals.map(normalizeExtraInterval).filter(Boolean);
-}
-
-function normalizeExtraInterval(interval) {
-  const scope = interval?.scope === 'range' ? 'range' : 'single';
-  const startTime = normalizeTimeValue(interval?.startTime);
-  const normalizedEndTime = normalizeTimeValue(interval?.endTime);
-  const endTime = normalizedEndTime === '00:00' ? '23:59' : normalizedEndTime;
-  if (!startTime || !endTime || scheduleEndTimeToMinutes(endTime) <= timeToMinutes(startTime)) return null;
-
-  const startDate = isDateKey(interval?.startDate) ? interval.startDate : today();
-  const rawEndDate = isDateKey(interval?.endDate) ? interval.endDate : startDate;
-  const rangeStart = startDate <= rawEndDate ? startDate : rawEndDate;
-  const rangeEnd = startDate <= rawEndDate ? rawEndDate : startDate;
-
-  return {
-    id: String(interval?.id || `extra-${Date.now()}`),
-    scope,
-    startDate: rangeStart,
-    endDate: scope === 'range' ? rangeEnd : rangeStart,
-    startTime,
-    endTime,
-    note: String(interval?.note || 'Horário extra').slice(0, 80),
-    createdAt: interval?.createdAt || new Date().toISOString(),
-  };
-}
-
-function matchingExtraIntervals(barbershop, dateKey) {
-  return normalizeScheduleExtraIntervals(barbershop?.scheduleExtraIntervals).filter((interval) => (
-    interval.scope === 'single'
-      ? interval.startDate === dateKey
-      : interval.startDate <= dateKey && dateKey <= interval.endDate
-  ));
-}
-
-function hasExtraHoursForDate(barbershop, dateKey) {
-  return matchingExtraIntervals(barbershop, dateKey).length > 0;
-}
-
-function extraIntervalsOverlap(first, second) {
-  const datesOverlap = first.startDate <= second.endDate && second.startDate <= first.endDate;
-  const timesOverlap = timeToMinutes(first.startTime) < scheduleEndTimeToMinutes(second.endTime)
-    && timeToMinutes(second.startTime) < scheduleEndTimeToMinutes(first.endTime);
-  return datesOverlap && timesOverlap;
-}
-
-function extraIntervalPeriodLabel(interval) {
-  if (interval.scope === 'single') return `${formatShortDate(interval.startDate)} - Somente esse dia`;
-  return `${formatShortDate(interval.startDate)} até ${formatShortDate(interval.endDate)} - Período de dias`;
+  for (let minutes = start; minutes <= Math.min(end, 1439); minutes += slotMinutes) {
+    const hour = Math.floor(minutes / 60);
+    const minute = minutes % 60;
+    slots.push(`${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`);
   }
+
+  return slots;
+}
 
 function defaultBlockedIntervalForm() {
   const currentDate = today();
