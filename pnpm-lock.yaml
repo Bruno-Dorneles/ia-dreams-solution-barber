@@ -79,7 +79,7 @@ importers:
         specifier: 3.4.17
         version: 3.4.17
 
-  ia-dreams-site:
+  frontend/ia-dreams-site:
     dependencies:
       '@vitejs/plugin-react':
         specifier: ^4.3.4

@@ -4,7 +4,7 @@ import { build, defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
 const barberProBase = '/apps/barberpro';
-const siteRoot = resolve(import.meta.dirname, '../ia-dreams-site');
+const siteRoot = resolve(import.meta.dirname, 'ia-dreams-site');
 const siteOutput = resolve(import.meta.dirname, 'dist/iadreams');
 const siteRoutes = new Set(['/', '/index.html', '/solucoes', '/automacoes', '/trafego-pago', '/produtos/barberpro']);
 

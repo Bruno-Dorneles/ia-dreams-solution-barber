@@ -1,7 +1,7 @@
 packages:
   - "backend"
   - "frontend"
-  - "ia-dreams-site"
+  - "frontend/ia-dreams-site"
 allowBuilds:
   '@nestjs/core': true
   esbuild: true

@@ -17,7 +17,8 @@
   },
   "workspaces": [
     "backend",
-    "frontend"
+    "frontend",
+    "frontend/ia-dreams-site"
   ],
   "devDependencies": {
     "concurrently": "^9.1.2"
