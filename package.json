@@ -11,7 +11,9 @@
     "dev": "concurrently \"pnpm --filter solution-barber-backend dev\" \"pnpm --filter solution-barber-frontend dev\"",
     "dev:backend": "pnpm --filter solution-barber-backend dev",
     "dev:frontend": "pnpm --filter solution-barber-frontend dev",
-    "build:frontend": "pnpm --filter solution-barber-frontend build"
+    "dev:site": "pnpm --filter ia-dreams-site dev",
+    "build:frontend": "pnpm --filter solution-barber-frontend build",
+    "build:site": "pnpm --filter ia-dreams-site build"
   },
   "workspaces": [
     "backend",

@@ -1,0 +1,120 @@
+body:has(.bp) { min-width: 0; }
+.bp {
+  --accent: #004cff;
+  --unit: clamp(15px, 1.55vw, 20px);
+  background: white;
+  color: #090909;
+  font: 500 var(--unit)/1.35 'DM Sans', Arial, sans-serif;
+}
+.bp-wrap { width: min(90%, 1200px); margin-inline: auto; }
+.bp :is(h1,h2,h3,p,ul) { margin: 0; }
+.bp :is(h1,h2,h3,.bp-action) {
+  font-family: Manrope, Arial, sans-serif;
+  font-weight: 800;
+  letter-spacing: -.045em;
+  line-height: 1.06;
+}
+.bp h1 { font-size: clamp(36px, 3.9vw, 52px); }
+.bp h2 { font-size: clamp(30px, 3.4vw, 45px); }
+.bp .bp-label { color: #219eff; text-transform: uppercase; font-weight: 700; font-size: .95em; letter-spacing: .055em; margin-bottom: .7em; }
+.bp-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .3em;
+  border-radius: 8px;
+  background: var(--accent);
+  color: white;
+  font-size: 1.05em;
+  padding: .82em 1.35em;
+  letter-spacing: -.025em;
+  transition: background .22s, transform .22s;
+}
+.bp-action svg { width: 1.1em; height: 1.1em; }
+.bp-action:hover { background: #003bce; transform: translateY(-2px); }
+.bp-actions { display: flex; flex-wrap: wrap; gap: 10px; max-width: 100%; }
+.bp-actions .bp-action { flex: 1 0 auto; padding: 0 12px; min-height: 48px; font-size: clamp(14px, 1.18vw, 16px); white-space: nowrap; }
+.bp-actions .bp-login { background: white; color: #111; gap: .55em; }
+.bp-actions .bp-login:hover { background: #e5edff; }
+.bp-hero, .bp-booking, .bp-end { background: #000; color: white; }
+.bp-intro .bp-label { display: flex; align-items: center; gap: .5em; }
+.bp-more:hover { text-decoration: underline; text-underline-offset: 5px; }
+.bp-hero { overflow: hidden; }
+.bp-hero .bp-wrap { position: relative; display: flex; align-items: center; min-height: min(41vw, 550px); }
+.bp-hero img {
+  position: absolute;
+  height: 100%;
+  width: 107%;
+  right: -6%;
+  object-fit: cover;
+  object-position: 50% 35%;
+  mask-image: linear-gradient(to right, transparent, black 22%, black 94%, transparent);
+}
+.bp-intro { width: 37%; z-index: 1; padding-block: clamp(30px, 3vw, 44px); }
+.bp-intro h1 + p, .bp-booking h2 + p { font-size: 1.16em; line-height: 1.28; margin: .65em 0 1em; }
+.bp-more { display: flex; width: fit-content; gap: 6px; align-items: center; font-weight: 600; margin-top: .9em; font-size: .95em; }
+.bp-resources { padding-block: 2.6vw 3.3vw; }
+.bp-resources h2 { text-align: center; margin-bottom: .9em; }
+.bp-resources > div { display: grid; grid-template-columns: 22.5% 27.5% 27% 23%; }
+.bp-resources article { padding-right: 2.3vw; }
+.bp-resources article + article { border-left: 1px solid #d3d6db; padding-left: 3vw; }
+.bp-resources article:last-child { padding-right: 0; }
+.bp-resources svg { width: 2.35em; height: 2.35em; stroke-width: 1.85; }
+.bp-resources h3 { font-size: 1.26em; margin: .25em 0 .4em; }
+.bp-resources p { font-size: .95em; }
+.bp-booking .bp-wrap { display: grid; align-items: center; grid-template-columns: 50% 47%; gap: 3%; }
+.bp-booking img { width: 100%; display: block; margin-left: -5%; }
+.bp-booking .bp-wrap > div { padding-block: 2em; }
+.bp-booking h2 { max-width: 12em; }
+.bp-booking ul { list-style: none; padding: .5em 0 0; display: grid; gap: 1em; font-size: 1.08em; }
+.bp-booking li { display: flex; gap: .7em; align-items: center; }
+.bp-booking li svg { background: var(--accent); padding: .32em; color: white; width: 1.55em; height: 1.55em; border-radius: 50%; stroke-width: 3; }
+.bp-offer { display: grid; grid-template-columns: 41% 59%; padding-block: clamp(32px, 3.4vw, 56px); }
+.bp-offer #plano { padding-right: 3vw; }
+.bp-offer #plano p { font: 800 clamp(37px, 4.85vw, 64px)/1.1 Manrope, sans-serif; color: var(--accent); margin: .28em 0; letter-spacing: -.055em; }
+.bp-offer #plano small { font-size: .59em; }
+.bp-offer #duvidas { padding-left: 5vw; border-left: 1px solid #d3d6db; }
+.bp-offer #duvidas h2 { margin-bottom: .55em; font-size: clamp(28px, 3vw, 40px); }
+.bp-offer details { border: 1px solid #c9ccd2; border-radius: 8px; }
+.bp-offer details + details { margin-top: .5em; }
+.bp-offer summary { display: flex; align-items: center; gap: 1em; font-weight: 700; padding: .66em 1em; cursor: pointer; list-style: none; }
+.bp-offer summary::-webkit-details-marker { display: none; }
+.bp-offer summary svg { flex: none; width: 1.2em; height: 1.2em; }
+.bp-offer summary svg:last-child { margin-left: auto; }
+.bp-offer details[open] svg:last-child { transform: rotate(180deg); }
+.bp-offer details p { padding: 0 1.15em 1em; font-size: .92em; color: #444; line-height: 1.5; }
+.bp-end { background: linear-gradient(148deg, #030303 47%, #00296c 61%, #0051d9 65%, #001d51 72%, #000916 90%); }
+.bp-end .bp-wrap { padding-block: 2.4vw; }
+.bp-end h2 { font-size: clamp(29px, 3.1vw, 42px); }
+.bp-end .bp-action { margin-top: .8em; background: white; color: black; gap: .55em; }
+
+@media (max-width: 960px) {
+  .bp-hero img { object-position: 46% 50%; object-fit: contain; width: 103%; right: -5%; }
+  .bp-intro { width: 40%; }
+  .bp-intro h1 { font-size: 3.95vw; }
+  .bp-resources { padding-block: 34px; }
+  .bp-resources > div { grid-template-columns: repeat(2, 1fr); row-gap: 26px; }
+  .bp-resources article:nth-child(odd) { padding-left: 0; border: 0; }
+  .bp-end .bp-wrap { padding-block: 28px; }
+}
+@media (max-width: 760px) {
+  .bp-hero .bp-wrap { flex-direction: column; align-items: start; }
+  .bp-intro { width: 100%; padding: 36px 0 0; }
+  .bp-intro h1 { font-size: clamp(32px, 8.9vw, 46px); max-width: 12em; }
+  .bp-intro h1 + p { max-width: 22em; }
+  .bp-hero img { position: static; width: 141%; height: auto; margin: 0 0 0 -34%; mask-image: linear-gradient(transparent, black 18%); }
+  .bp-resources h2 { text-align: left; }
+  .bp-resources article { padding-right: 4vw; }
+  .bp-resources article + article { padding-left: 4vw; }
+  .bp-resources h3 { font-size: 1.11em; }
+  .bp-booking .bp-wrap, .bp-offer { grid-template-columns: 100%; gap: 0; }
+  .bp-booking img { order: 2; width: min(100%,420px); margin: 0 auto; }
+  .bp-booking .bp-wrap > div { padding: 36px 0 20px; }
+  .bp-offer #plano { padding: 0 0 30px; }
+  .bp-offer #duvidas { border: none; border-top: 1px solid #ddd; padding: 30px 0 0; }
+  .bp-offer summary { gap: .65em; padding: .9em .7em; }
+}
+@media (max-width: 350px) {
+  .bp-resources > div { grid-template-columns: 100%; }
+  .bp-resources article + article { border: 0; padding-left: 0; }
+}
